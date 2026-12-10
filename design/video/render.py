@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scenes import SCENES
 
 W,H,FPS,SS = 1920,1080,30,2
-FONT='/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'   # 손글씨체 없음. 대체 글꼴.
+FONT='/usr/share/fonts/truetype/nanum/NanumSquareRoundB.ttf'   # 나눔스퀘어라운드 Bold (OFL-1.1, apt: fonts-nanum)
+LOGO=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','logo-공간산업개발.png')
 INK=(34,34,40); BLUE=(40,130,220); LBLUE=(190,225,250); WATER=(120,190,240)
 GRAY=(190,194,200); DGRAY=(120,124,132); SKIN=(252,232,216); GREEN=(120,190,90)
 RED=(214,60,60); YEL=(240,190,60); WHITE=(255,255,255)
@@ -36,6 +37,9 @@ class G:
         s.d.polygon(s.p(pts),fill=fill)
         if line: s.line(list(pts)+[pts[0]],line,w)
     def text(s,x,y,t,size=40,col=INK,anchor='la'):
+        if '\n' in t:   # 여러 줄은 줄 간격 1.25배로 직접 그린다(글꼴별 줄 간격 차이 방지)
+            for k,ln in enumerate(t.split('\n')): s.text(x,y+k*size*1.25,ln,size,col,anchor)
+            return
         s.d.text((x*SS,y*SS),t,font=font(size),fill=col,anchor=anchor)
     def dashrect(s,x0,y0,x1,y1,col=DGRAY,w=3,dash=18):
         for (ax,ay,bx,by) in [(x0,y0,x1,y0),(x1,y0,x1,y1),(x1,y1,x0,y1),(x0,y1,x0,y0)]:
@@ -290,14 +294,17 @@ def s8(g,t):
         wave(g,x+262,x+480,430,t,4,WATER,800)
     title(g,t,"다양한 구조체",None,50,70)
 def s9(g,t):
-    placeholder(g,120,200,780,620,"STUDIO SOO 송파점 영상·사진")
-    placeholder(g,830,200,1490,620,"STUDIO SOO 위례점 영상·사진")
+    # 사진·영상은 쓰지 않기로 함(대표 결정). 이름만 글자로.
+    k=prog(t,0.4,0.8)
+    if k>0:
+        g.text(120,330+(1-k)*30,"STUDIO SOO",120,BLUE)
+        g.text(120,480+(1-k)*30,"서울 송파점·위례점",92,INK)
+    g.line([(120,620),(120+1000*prog(t,1.2,1.0),620)],BLUE,8)
     # 토출구 확대
     g.circ(1700,380,150,fill=WHITE,w=5)
     g.rect(1610,330,1670,430,fill=DGRAY,w=3); 
     arrows(g,1690,380,1820,380,t,2,20,BLUE,7,0.7) if t>1 else None
     g.text(1700,570,"토출구 확대",34,INK,'mm')
-    g.text(120,700,"※ 실제 사진·영상은 대표 제공 및 공개 허락 확인 후 삽입",32,RED)
     title(g,t,"실제 시공 사례",None,50,70)
 def s10(g,t):
     items=[("매입형 설계","벽면과 일체"),("9단계 수류 조절","버튼 하나로"),("내구성·유지관리","[근거 확인 후 확정]"),("다양한 마감재·벽체 구조","멤브레인·타일 / 조립식·경량·철근콘크리트")]
@@ -316,14 +323,26 @@ def s11(g,t):
     for i,l in enumerate(["제자리에서 수영한다고?","좁아도 충분히 수영할 수 있습니다.","수영장의 새로운 기준, 매입형 커런트머신"]):
         if t>0.4+i*2.2:
             n=int((t-0.4-i*2.2)*10); g.text((W-font(66 if i<2 else 58).getlength(l)/SS)/2,110+i*130,l[:n],66 if i<2 else 58,BLUE if i==2 else INK)
+_logo=[]
+def logo_img():
+    if not _logo:
+        im=Image.open(LOGO).convert('RGB').crop((30,420,1226,810))   # 여백만 잘라냄(비율 유지, 원본 훼손 없음)
+        import numpy as np   # 배경의 미세한 회색 잡티(253~254)만 흰색으로 맞춘다. 로고 색·모양은 그대로.
+        a=np.array(im).astype(float); wt=np.clip((a.min(axis=2)-244)/8,0,1)[...,None]
+        im=Image.fromarray((a*(1-wt)+255*wt).round().astype('uint8'))
+        w=880; _logo.append(im.resize((w,round(im.height*w/im.width)),Image.LANCZOS))
+    return _logo[0]
 def s12(g,t):
-    placeholder(g,200,150,800,420,"(주)공간산업개발 공식 로고")
-    placeholder(g,1120,150,1720,420,"김소장의 POOL & STAY 로고")
-    L=["(주)공간산업개발","수영장 · 풀빌라 · 건축 시공 전문기업","매입형 커런트머신 시공 문의","010-3706-8405"]
-    sz=[64,44,44,70]
+    lg=logo_img(); k=prog(t,0.1,0.6)
+    if k>0:
+        L=lg.resize((lg.width*SS,lg.height*SS),Image.LANCZOS)
+        g.im.paste(Image.blend(Image.new('RGB',L.size,WHITE),L,k),(140*SS,130*SS))
+    placeholder(g,1100,150,1780,150+lg.height-30,"김소장의 POOL & STAY 로고")
+    L=["수영장 · 풀빌라 · 건축 시공 전문기업","매입형 커런트머신 시공 문의","010-3706-8405"]
+    sz=[48,44,76]
     for i,l in enumerate(L):
-        if t>0.5+i*1.0:
-            g.text(W/2,520+i*100,l,sz[i],BLUE if i==3 else INK,'mm')
+        if t>0.8+i*1.0:
+            g.text(W/2,570+i*110,l,sz[i],BLUE if i==2 else INK,'mm')
     g.text(W/2,905,"김소장의 POOL & STAY 소개 문구: [자료 필요]",28,RED,'mm') if t>5 else None
     wave(g,0,W,1045,t,8,WATER,1080,0.012,2)
 
