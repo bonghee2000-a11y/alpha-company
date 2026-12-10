@@ -136,6 +136,7 @@ def s1(g,t):
     for r in range(8):
         for c in range(4):
             if r==3 or r==4: continue
+            if r==7 and c in (1,2): continue   # 출입문 자리
             x=bx0+30+c*98; y=by0+30+r*93
             g.rect(x,y,x+62,y+64,fill=LBLUE,w=3)
     pool=(bx0+30,by0+3*93+20,bx1-30,by0+3*93+190)
@@ -151,8 +152,8 @@ def s2(g,t):
     wave(g,x0+32,x1-32,y0+10,t,5,WATER,y1-32)
     # 캐릭터: 오른쪽으로 두 번 젓고 벽에 닿고 되돌아감
     q=ease(min(1,t/4.0)) if t<6 else 1-ease((t-6)/2.5)*0.0
-    x=x0+140+q*(x1-x0-420)
-    swimmer_side(g,x,y0+30,t if t<4.2 else 4.2,1.0,facing=1)
+    x=x0+140+q*(x1-30-60-(x0+140))
+    swimmer_side(g,x,y0+30,t,1.0,facing=1)
     if 4<t<6: 
         g.text(x1-70,y0-110,'앗!',54,RED,'mm')
     labs=["공간 한계","약한 물살","잦은 고장","관리 불편"]
@@ -187,9 +188,13 @@ def s3(g,t):
     if t>1.5:
         for dy in (-60,0,60): arrows(g,wx1+30,cy+dy,1250,cy+dy,t,4,24,BLUE,7,0.5)
     swimmer_side(g,1300+math.sin(t*3)*6,440+0,t,1.2,facing=-1)
-    for (txt,px,py,tx,ty,t0) in [("벽체 내부 매입",330,230,420,500,3),("토출구",760,780,wx1+10,640,5)]:
+    for (txt,px,py,tx,ty,t0) in [("벽체 내부 매입",330,230,420,500,3),("토출구",780,800,wx1+10,640,5)]:
         if t>=t0:
-            g.text(px,py,txt,46,BLUE,'lm'); g.line([(px+40,py+30),(tx,ty)],BLUE,4)
+            if txt=="토출구":
+                g.line([(px-30,py),(tx,ty)],BLUE,4)
+                g.rect(px-30,py-34,px+130,py+34,fill=WHITE,line=BLUE,w=3,r=10); g.text(px+50,py,txt,46,BLUE,'mm')
+            else:
+                g.text(px,py,txt,46,BLUE,'lm'); g.line([(px+40,py+30),(tx,ty)],BLUE,4)
     title(g,t,"해답은 벽 안에 있습니다",None,60,72)
 def s4(g,t):
     for i,(lab,flush) in enumerate([("돌출형",False),("매입형",True)]):
@@ -226,17 +231,18 @@ def s5(g,t):
         t0=4.2+gi*4.0
         if t>=t0:
             cx=x0+(gi*3+1)*(bw+20)+bw/2
-            g.text(cx,150,lab,42,INK,'mm')
-            g.line([(x0+gi*3*(bw+20),190),(x0+(gi*3+3)*(bw+20)-20,190)],col,8)
+            g.text(cx,110,lab,42,INK,'mm')
+            g.line([(x0+gi*3*(bw+20),145),(x0+(gi*3+3)*(bw+20)-20,145)],col,8)
             hgt={'kid':170,'adult':260,'pro':260}[kind]
-            person(g,cx,420+0,hgt*0.9 if kind!='kid' else 170,t,'swim','stand')
+            person(g,cx,285,{'kid':85,'adult':110,'pro':110}[kind],t,'swim','stand')
     title(g,t,"버튼 하나로 9단계 수류 조절",None,40,60) if t<4 else None
     g.text(W-60,908,"※ 단계 비교는 상대적 크기이며 실제 유속 수치가 아닙니다",24,DGRAY,'ra')
 def shield(g,cx,cy,s):
     pts=[(cx-s,cy-s),(cx,cy-s*1.2),(cx+s,cy-s),(cx+s,cy+s*.2),(cx,cy+s*1.3),(cx-s,cy+s*.2)]
     g.poly(pts,fill=LBLUE,w=6)
 def s6(g,t):
-    k=pop(g,t,.5); shield(g,560,520,230*k+1)
+    k=pop(g,t,.5)
+    if k>0.02: shield(g,560,520,230*k)
     if t>1.3:
         q=prog(t,1.3,.6); g.line([(470,520),(540,590),(540+0,590)],BLUE,1) if False else None
         p=[(470,520),(540,590),(680,430)]
@@ -284,8 +290,8 @@ def s8(g,t):
         wave(g,x+262,x+480,430,t,4,WATER,800)
     title(g,t,"다양한 구조체",None,50,70)
 def s9(g,t):
-    placeholder(g,120,200,820,620,"STUDIO SOO 송파점 영상·사진")
-    placeholder(g,870,200,1570,620,"STUDIO SOO 위례점 영상·사진")
+    placeholder(g,120,200,780,620,"STUDIO SOO 송파점 영상·사진")
+    placeholder(g,830,200,1490,620,"STUDIO SOO 위례점 영상·사진")
     # 토출구 확대
     g.circ(1700,380,150,fill=WHITE,w=5)
     g.rect(1610,330,1670,430,fill=DGRAY,w=3); 
@@ -306,7 +312,7 @@ def s10(g,t):
 def s11(g,t):
     wave(g,0,W,720,t,10,WATER,1080,0.012,2)
     swimmer_side(g,960,700,t,1.6,facing=-1)
-    arrows(g,1500,730,1150,730,t,3,26,WHITE,7,0.5)
+    arrows(g,1500,800,1150,800,t,3,26,WHITE,7,0.5)
     for i,l in enumerate(["제자리에서 수영한다고?","좁아도 충분히 수영할 수 있습니다.","수영장의 새로운 기준, 매입형 커런트머신"]):
         if t>0.4+i*2.2:
             n=int((t-0.4-i*2.2)*10); g.text((W-font(66 if i<2 else 58).getlength(l)/SS)/2,110+i*130,l[:n],66 if i<2 else 58,BLUE if i==2 else INK)
@@ -319,7 +325,7 @@ def s12(g,t):
         if t>0.5+i*1.0:
             g.text(W/2,520+i*100,l,sz[i],BLUE if i==3 else INK,'mm')
     g.text(W/2,905,"김소장의 POOL & STAY 소개 문구: [자료 필요]",28,RED,'mm') if t>5 else None
-    wave(g,0,W,1000,t,10,WATER,1080,0.012,2)
+    wave(g,0,W,1045,t,8,WATER,1080,0.012,2)
 
 FN=[s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12]
 STARTS=[]; _a=0
@@ -334,6 +340,7 @@ def frame(i):
     # 장면 전환 페이드(흰색)
     d=SCENES[k]['dur']
     a=max(0,1-t/0.3) if k>0 else 0
+    a=max(a,max(0,1-(d-t)/0.2) if k<11 else 0)
     im=g.out()
     if a>0: im=Image.blend(im,Image.new('RGB',(W,H),WHITE),a)
     return im.tobytes()
