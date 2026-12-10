@@ -128,6 +128,39 @@ def placeholder(g,x0,y0,x1,y1,label,t=0):
     g.rect(cx-w/2,cy-34,cx+w/2,cy+34,fill=WHITE,line=DGRAY,w=2,r=8)
     g.text(cx,cy-12,'[자료 필요]',24,RED,'mm'); g.text(cx,cy+14,label,24,INK,'mm')
 
+
+SECTION_NOTE="※ 손그림 개념도입니다. 실제 시공 사진이 아니며, 제품 실제 구조·치수가 아닙니다"
+def callout(g,x,y,txt,tx,ty,col=BLUE,size=28):
+    w=font(size).getlength(txt)/SS+30
+    g.line([(x,y),(tx,ty)],col,3)
+    g.rect(x-w/2,y-24,x+w/2,y+24,fill=WHITE,line=col,w=3,r=8); g.text(x,y,txt,size,col,'mm')
+def section(g,t,x,wy0,wy1,th,kind,wl=200,t0=0.0,water_top=None,pool_r=390,floor=True):
+    """벽면 매입 단면 손그림. x=벽 왼쪽, 벽 두께 wl, 마감층 두께 th. kind='tile'이면 줄눈을 그린다.
+    실제 제품 구조·치수가 아닌 개념 표현."""
+    fx=x+wl; sx=fx+th; wt=water_top or wy0+80
+    fl=wy1-30                      # 바닥 슬래브 윗면
+    # 벽체와 바닥
+    g.rect(x,wy0,fx,wy1,fill=GRAY); g.rect(x,fl,sx+pool_r,wy1,fill=GRAY)
+    # 물
+    wave(g,sx+2,sx+pool_r,wt,t,4,WATER,fl-th)
+    # 마감층(벽면+바닥면)
+    mcol=(225,238,248) if kind=='tile' else (60,170,150)
+    g.rect(fx,wy0,sx,fl,fill=mcol,w=3 if kind=='tile' else 2)
+    g.rect(fx,fl-th,sx+pool_r,fl,fill=mcol,w=3 if kind=='tile' else 2)
+    if kind=='tile':
+        yy=wy0+60
+        while yy<fl-th: g.line([(fx,yy),(sx,yy)],INK,2); yy+=60
+        xx=fx+th+60
+        while xx<sx+pool_r-10: g.line([(xx,fl-th),(xx,fl)],INK,2); xx+=60
+    # 매입 공간(마감층까지 열림)
+    py0,py1=wt+120,wt+260
+    g.rect(x+30,py0,sx,py1,fill=(235,236,240),w=4)
+    g.rect(x+45,py0+20,x+45+wl-70,py1-20,fill=DGRAY,w=4,r=8)
+    g.text(x+45+(wl-70)/2,(py0+py1)/2,"커런트\n머신" if False else "머신",26,WHITE,'mm')
+    g.line([(x+45+wl-70,(py0+py1)/2),(sx-14,(py0+py1)/2)],INK,3)
+    g.rect(sx-14,py0+8,sx,py1-8,fill=BLUE,w=3)       # 벽면과 같은 면의 토출구
+    return py0,py1,sx,fl
+
 def pop(g,t,t0):  # 0..1 팝 크기
     return prog(t,t0,.4)
 
@@ -213,7 +246,19 @@ def s4(g,t):
                 g.line([(x+240,590),(x+290,640)],RED,9); g.line([(x+290,590),(x+240,640)],RED,9); g.text(x+270,540,"부딪힘!",32,RED,'mm')
             else:
                 g.text(x+270,615,"OK",50,(40,160,80),'mm')
-    placeholder(g,1230,260,1800,860,"시공 사진(장면 4)")
+    # 오른쪽: 벽면 일체형 토출구와 마감 단면(손그림 개념도)
+    px=1180
+    g.text(1500,266,"벽면 일체형 토출구 단면",40,INK,'mm')
+    if t>0.5:
+        py0,py1,sx,fl=section(g,t,px,350,850,30,'tile',wl=200,water_top=430,pool_r=390)
+        if t>2.0: arrows(g,sx+30,(py0+py1)/2,sx+370,(py0+py1)/2,t,3,22,BLUE,6,0.6)
+        if t>3.0:
+            g.text(px+100,326,"벽체",30,INK,'mm'); g.text(px+215,326,"마감",30,INK,'mm')
+            g.line([(px+215,336),(px+215,352)],INK,3)
+        if t>4.0: callout(g,1640,505,"토출구",sx-6,(py0+py1)/2-30)
+        if t>5.5:
+            callout(g,1610,735,"벽면과 같은 면",sx,py1+14)
+    g.text(W-60,908,SECTION_NOTE,24,DGRAY,'ra')
     title(g,t,"매입형 설계, 돌출부 최소화",None,60,72)
 def s5(g,t):
     # 리모컨
@@ -262,15 +307,19 @@ def s6(g,t):
             g.line([(1620,y+75),(1650,y+105),(1690,y+45)],(40,160,80),10) if False else None
     title(g,t,"내구성과 유지관리",None,60,76)
 def s7(g,t):
-    for i,lab in enumerate(["멤브레인","타일"]):
+    for i,lab in enumerate(["멤브레인 마감","타일 마감"]):
         x=180+i*860; k=pop(g,t,.6+i*.8)
         g.rect(x,240,x+760,880,fill=WHITE,w=4,r=14)
-        g.text(x+380,300,lab,60,INK,'mm')
-        if i==0: placeholder(g,x+40,350,x+720,840,"멤브레인 시공 사진(장면 7)")
-        else:
-            for r in range(6):
-                for c in range(9):
-                    if (c+r*9)/54<=k: g.rect(x+40+c*75.5,350+r*81,x+40+c*75.5+72,350+r*81+78,fill=(225,238,248),w=3)
+        g.text(x+380,300,lab,56,INK,'mm')
+        if k>0.05:
+            py0,py1,sx,fl=section(g,t,x+60,350,850,8 if i==0 else 30,'membrane' if i==0 else 'tile',wl=200,water_top=440,pool_r=700-(200+(8 if i==0 else 30)+0)-0 if False else 400)
+            if t>2.0+i*0.8: arrows(g,sx+30,(py0+py1)/2,sx+330,(py0+py1)/2,t,3,20,BLUE,6,0.6)
+            if t>2.5+i*0.8:
+                callout(g,sx+260,py0-40,"토출구",sx-4,(py0+py1)/2-30,BLUE,26)
+                nm="마감(멤브레인)" if i==0 else "마감(타일)"
+                callout(g,sx+250,fl-95,nm,sx+120,fl-(8 if i==0 else 30)/2,INK,26)
+            if t>2.5+i*0.8: g.text(x+60+100,396,"벽체",26,INK,'mm')
+    g.text(W-60,908,SECTION_NOTE,24,DGRAY,'ra')
     title(g,t,"다양한 마감재",None,60,76)
 def s8(g,t):
     names=["조립식","경량 구조","철근콘크리트"]
@@ -337,13 +386,14 @@ def s12(g,t):
     if k>0:
         L=lg.resize((lg.width*SS,lg.height*SS),Image.LANCZOS)
         g.im.paste(Image.blend(Image.new('RGB',L.size,WHITE),L,k),(140*SS,130*SS))
-    placeholder(g,1100,150,1780,150+lg.height-30,"김소장의 POOL & STAY 로고")
+    if t>0.5:   # 로고 이미지가 아니라 글자만 쓴다
+        cy=130+lg.height/2; kk=prog(t,0.5,0.6)
+        g.text(1440,cy,"김소장의 POOL & STAY",54,BLUE if kk>0.5 else LBLUE,'mm')
     L=["수영장 · 풀빌라 · 건축 시공 전문기업","매입형 커런트머신 시공 문의","010-3706-8405"]
     sz=[48,44,76]
     for i,l in enumerate(L):
         if t>0.8+i*1.0:
             g.text(W/2,570+i*110,l,sz[i],BLUE if i==2 else INK,'mm')
-    g.text(W/2,905,"김소장의 POOL & STAY 소개 문구: [자료 필요]",28,RED,'mm') if t>5 else None
     wave(g,0,W,1045,t,8,WATER,1080,0.012,2)
 
 FN=[s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12]
